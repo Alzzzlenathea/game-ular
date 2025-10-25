@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Game Ular Nokia Mobile</title>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      color: #0f0;
+      font-family: monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      background: #111;
+      border: 4px solid #0f0;
+      margin-top: 10px;
+    }
+
+    .info {
+      margin-top: 10px;
+      font-size: 20px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 60px);
+      grid-template-rows: repeat(2, 60px);
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .controls button {
+      font-size: 18px;
+      background: #0f0;
+      color: #000;
+      border: none;
+      border-radius: 5px;
+      height: 60px;
+      width: 60px;
+    }
+
+    .restart-btn {
+      margin-top: 15px;
+      background: red;
+      color: #fff;
+      padding: 10px 20px;
+      border: none;
+      font-size: 18px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Game Ular Nokia</h1>
+  <div class="info">Skor: <span id="score">0</span></div>
+  <canvas id="game" width="300" height="300"></canvas>
+
+  <div class="controls">
+    <div></div>
+    <button onclick="ubahArah('up')">↑</button>
+    <div></div>
+    <button onclick="ubahArah('left')">←</button>
+    <button onclick="ubahArah('down')">↓</button>
+    <button onclick="ubahArah('right')">→</button>
+  </div>
+
+  <button class="restart-btn" onclick="mulaiUlang()">Restart</button>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+
+    const grid = 15;
+    let count = 0;
+    let score = 0;
+    let gameOver = false;
+
+    let snake, apple, enemy;
+    let enemyInterval;
+
+    function getRandomPos() {
+      return Math.floor(Math.random() * (canvas.width / grid)) * grid;
+    }
+
+    function resetGame() {
+      snake = {
+        x: 150,
+        y: 150,
+        dx: grid,
+        dy: 0,
+        cells: [],
+        maxCells: 4
+      };
+
+      apple = {
+        x: getRandomPos(),
+        y: getRandomPos()
+      };
+
+      enemy = {
+        x: getRandomPos(),
+        y: getRandomPos(),
+        dx: 0,
+        dy: 0
+      };
+
+      score = 0;
+      scoreEl.textContent = score;
+      gameOver = false;
+
+      clearInterval(enemyInterval);
+      enemyInterval = setInterval(gerakMusuh, 1000);
+    }
+
+    function mulaiUlang() {
+      resetGame();
+    }
+
+    function ubahArah(arah) {
+      if (arah === 'left' && snake.dx === 0) {
+        snake.dx = -grid;
+        snake.dy = 0;
+      } else if (arah === 'up' && snake.dy === 0) {
+        snake.dy = -grid;
+        snake.dx = 0;
+      } else if (arah === 'right' && snake.dx === 0) {
+        snake.dx = grid;
+        snake.dy = 0;
+      } else if (arah === 'down' && snake.dy === 0) {
+        snake.dy = grid;
+        snake.dx = 0;
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") ubahArah('left');
+      else if (e.key === "ArrowUp") ubahArah('up');
+      else if (e.key === "ArrowRight") ubahArah('right');
+      else if (e.key === "ArrowDown") ubahArah('down');
+    });
+
+    function gerakMusuh() {
+      const arah = Math.floor(Math.random() * 4);
+      if (arah === 0) {
+        enemy.dx = -grid;
+        enemy.dy = 0;
+      } else if (arah === 1) {
+        enemy.dx = grid;
+        enemy.dy = 0;
+      } else if (arah === 2) {
+        enemy.dx = 0;
+        enemy.dy = -grid;
+      } else if (arah === 3) {
+        enemy.dx = 0;
+        enemy.dy = grid;
+      }
+    }
+
+    function loop() {
+      requestAnimationFrame(loop);
+      if (++count < 5) return;
+      count = 0;
+
+      if (gameOver) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      snake.x += snake.dx;
+      snake.y += snake.dy;
+
+      enemy.x += enemy.dx;
+      enemy.y += enemy.dy;
+
+      // 🟥 Ular menabrak tembok = game over
+      if (
+        snake.x < 0 || snake.x >= canvas.width ||
+        snake.y < 0 || snake.y >= canvas.height
+      ) {
+        gameOver = true;
+        alert("Game Over! Kamu menabrak tembok. Skor: " + score);
+        return;
+      }
+
+      // ⬛ Musuh tetap tembus tembok (bisa diubah ke mantul kalau mau)
+      if (enemy.x < 0) enemy.x = canvas.width - grid;
+      else if (enemy.x >= canvas.width) enemy.x = 0;
+      if (enemy.y < 0) enemy.y = canvas.height - grid;
+      else if (enemy.y >= canvas.height) enemy.y = 0;
+
+      snake.cells.unshift({ x: snake.x, y: snake.y });
+
+      if (snake.cells.length > snake.maxCells) {
+        snake.cells.pop();
+      }
+
+      // Apel
+      ctx.fillStyle = "red";
+      ctx.fillRect(apple.x, apple.y, grid - 1, grid - 1);
+
+      // Musuh
+      ctx.fillStyle = "purple";
+      ctx.fillRect(enemy.x, enemy.y, grid - 1, grid - 1);
+
+      // Gambar ular dan deteksi tabrakan
+      ctx.fillStyle = "#0f0";
+      snake.cells.forEach((cell, index) => {
+        ctx.fillRect(cell.x, cell.y, grid - 1, grid - 1);
+
+        // Makan apel
+        if (cell.x === apple.x && cell.y === apple.y) {
+          snake.maxCells++;
+          score++;
+          scoreEl.textContent = score;
+          apple.x = getRandomPos();
+          apple.y = getRandomPos();
+        }
+
+        // Tabrak diri sendiri
+        for (let i = index + 1; i < snake.cells.length; i++) {
+          if (cell.x === snake.cells[i].x && cell.y === snake.cells[i].y) {
+            gameOver = true;
+            alert("Game Over! Kamu menabrak diri sendiri. Skor: " + score);
+            return;
+          }
+        }
+
+        // Tabrak musuh
+        if (cell.x === enemy.x && cell.y === enemy.y) {
+          gameOver = true;
+          alert("Game Over! Kamu menabrak musuh. Skor: " + score);
+          return;
+        }
+      });
+    }
+
+    resetGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
